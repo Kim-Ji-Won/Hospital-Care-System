@@ -112,10 +112,13 @@ function DischargePanel({ admissionId, onDone }: { admissionId: number; onDone: 
 function DischargeForm({ admission: a, onDone }: { admission: AdmissionDetail; onDone: (r: DischargeResponse) => void }) {
   const queryClient = useQueryClient();
   const [at, setAt] = useState(toInputDateTime(now()));
+  // 칸의 기본값은 분까지라서, 입원·회진 직후 같은 분에 퇴원하면 그보다 이른 시각이 됨.
+  // 사용자가 고치지 않았으면 누른 순간의 시각(초까지)을 보냄.
+  const [atEdited, setAtEdited] = useState(false);
   const days = Math.max(1, daysBetween(a.admittedAt, at));
 
   const discharge = useMutation({
-    mutationFn: () => admissionApi.discharge(a.admissionId, fromInputDateTime(at)),
+    mutationFn: (dischargedAt: string) => admissionApi.discharge(a.admissionId, dischargedAt),
     onSuccess: (result) => {
       // 병상이 비고, 입원 청구 '미결제'가 생김
       for (const key of [admissionKeys.all, paymentKeys.all, memberKeys.all]) queryClient.invalidateQueries({ queryKey: key });
@@ -124,6 +127,7 @@ function DischargeForm({ admission: a, onDone }: { admission: AdmissionDetail; o
   });
   const err = discharge.error instanceof ApiError ? discharge.error : null;
   const times = err?.code === "VALIDATION_FAILED" ? (err.details as { admittedAt: string; lastRoundAt: string | null } | null) : null;
+  const sentAt = discharge.variables ?? fromInputDateTime(at);
 
   return (
     <div className="flex flex-col gap-3 self-start">
@@ -143,10 +147,10 @@ function DischargeForm({ admission: a, onDone }: { admission: AdmissionDetail; o
           title="퇴원 처리하지 못했습니다"
           cause={
             times
-              ? times.lastRoundAt && fromInputDateTime(at) < times.lastRoundAt
-                ? `퇴원 일시(${shortDateTime(fromInputDateTime(at))})가 마지막 회진(${shortDateTime(times.lastRoundAt)})보다 빠릅니다. 퇴원 일시를 고치세요.`
-                : fromInputDateTime(at) < times.admittedAt
-                  ? `퇴원 일시(${shortDateTime(fromInputDateTime(at))})가 입원 일시(${shortDateTime(times.admittedAt)})보다 빠릅니다. 퇴원 일시를 입원 이후로 고치세요.`
+              ? times.lastRoundAt && sentAt < times.lastRoundAt
+                ? `퇴원 일시(${shortDateTime(sentAt)})가 마지막 회진(${shortDateTime(times.lastRoundAt)})보다 빠릅니다. 퇴원 일시를 고치세요.`
+                : sentAt < times.admittedAt
+                  ? `퇴원 일시(${shortDateTime(sentAt)})가 입원 일시(${shortDateTime(times.admittedAt)})보다 빠릅니다. 퇴원 일시를 입원 이후로 고치세요.`
                   : "퇴원 일시는 지금보다 늦을 수 없습니다."
               : err.code === "ALREADY_DISCHARGED"
                 ? "이미 퇴원 처리된 입원입니다. 진료비는 다시 만들지 않습니다."
@@ -164,6 +168,7 @@ function DischargeForm({ admission: a, onDone }: { admission: AdmissionDetail; o
           max={toInputDateTime(now())}
           onChange={(e) => {
             setAt(e.target.value);
+            setAtEdited(true);
             discharge.reset(); // 시각을 고치면 이전 오류 문구를 지움
           }}
           className={cx("h-11 rounded-lg border bg-white px-3 text-item text-ink outline-none focus:border-navy", times ? "border-warn" : "border-line/60")}
@@ -177,7 +182,7 @@ function DischargeForm({ admission: a, onDone }: { admission: AdmissionDetail; o
         </p>
       </div>
 
-      <Button className="h-11 text-item" disabled={!at || discharge.isPending} onClick={() => discharge.mutate()}>
+      <Button className="h-11 text-item" disabled={!at || discharge.isPending} onClick={() => discharge.mutate(atEdited ? fromInputDateTime(at) : now())}>
         {discharge.isPending ? "퇴원 처리하는 중…" : "퇴원 처리"}
       </Button>
     </div>
