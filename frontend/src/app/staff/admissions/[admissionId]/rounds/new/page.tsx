@@ -53,6 +53,9 @@ function RoundForm({ admission: a }: { admission: AdmissionDetail }) {
   const isDoctor = user?.role === "의사";
 
   const [at, setAt] = useState(toInputDateTime(now()));
+  // 칸의 기본값은 분까지라서, 입원 직후 같은 분에 저장하면 입원일시보다 이른 시각이 됨.
+  // 사용자가 고치지 않았으면 비워 보내 서버가 '지금'으로 정하게 함(명세 3-1).
+  const [atEdited, setAtEdited] = useState(false);
   const [symptom, setSymptom] = useState("");
   const [finding, setFinding] = useState("");
   const [drugs, setDrugs] = useState<DrugDraft[]>([]);
@@ -64,7 +67,7 @@ function RoundForm({ admission: a }: { admission: AdmissionDetail }) {
       encounterApi.create({
         reservationId: null,
         admissionId: a.admissionId,
-        encounterAt: fromInputDateTime(at),
+        encounterAt: atEdited ? fromInputDateTime(at) : null,
         symptom: symptom.trim() || null,
         finding: finding.trim(),
         diagnoses: [],
@@ -125,7 +128,10 @@ function RoundForm({ admission: a }: { admission: AdmissionDetail }) {
               value={at}
               min={toInputDateTime(a.admittedAt)}
               max={toInputDateTime(now())}
-              onChange={(e) => setAt(e.target.value)}
+              onChange={(e) => {
+                setAt(e.target.value);
+                setAtEdited(true);
+              }}
               className="h-11 rounded-xl border border-line/60 bg-white px-4 text-item outline-none focus:border-navy"
             />
           </Field>
