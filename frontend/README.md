@@ -24,6 +24,7 @@ npm run dev                  # http://localhost:3000
 | 환자 | `seoyeon01` | 김서연 (#10234) | 환자 |
 | 환자 | `haneul68` | 정하늘 (#10388) | 환자 |
 | 환자 | `seohyun` | 김서현 (#09412) | 환자 |
+| 환자 | `jungmin81` | 이정민 (#08122) | 환자 · 입원 중 (오늘 퇴원 예정) |
 | 의료진 | `jhpark` | 박지훈 | 의사 · 내과 |
 | 의료진 | `dylee` | 이도윤 | 의사 · 내과 |
 | 의료진 | `mjkang` | 강민재 | 의사 · 정형외과 |
@@ -43,6 +44,28 @@ npm run dev                  # http://localhost:3000
 | `member,reservation` | 적은 영역만 목 서버, 나머지는 실제 백엔드로. 영역 이름은 `docs/api` 파일 이름과 같음 |
 
 백엔드 담당자가 API를 끝내면 그 영역을 목록에서 빼서 하나씩 실제로 연결합니다.
+
+## 배포
+
+팀 공유용 화면은 <https://hospital-care-system.vercel.app> 입니다.
+
+- **목 서버로 동작:** 배포본은 목 서버로 동작하므로 백엔드 없이 모든 화면을 볼 수 있습니다.
+- **목 데이터:** 브라우저마다 따로 저장됩니다. 시연 패널의 **목 데이터 되돌리기**를 누르면 처음 상태로 돌아갑니다.
+- **자동 배포가 아님:** GitHub에 push해도 배포본은 바뀌지 않습니다. Vercel 프로젝트 `hospital-care-system`에 연결된 PC에서 CLI로 다시 배포합니다.
+
+다시 배포하는 방법:
+
+```bash
+cd frontend
+npx vercel login               # 처음 한 번
+npx vercel link                # 처음 한 번, 프로젝트 hospital-care-system 선택
+npx vercel deploy --prod --yes
+```
+
+- **올라가는 코드:** 이 PC의 `frontend` 폴더가 그대로 올라갑니다. 커밋하지 않은 수정도 포함되므로, main과 같은 상태에서 배포하세요.
+- **배포 권한:** Vercel 프로젝트는 프론트 담당 계정에 있습니다. 다른 사람이 배포하려면 그 Vercel 팀에 초대받아야 합니다.
+- **연결 정보:** `npx vercel link`가 만드는 `.vercel/` 폴더는 `.gitignore`에 들어 있어 커밋되지 않습니다.
+- **자동 배포로 바꾸려면:** 저장소 주인이 Vercel GitHub 앱을 설치한 뒤 `npx vercel git connect`를 실행합니다. 그러면 push할 때마다 자동으로 배포됩니다.
 
 ## 시연 패널
 
