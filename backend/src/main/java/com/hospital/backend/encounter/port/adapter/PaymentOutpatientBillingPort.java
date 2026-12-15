@@ -1,6 +1,7 @@
-package com.hospital.backend.encounter.port.interim;
+package com.hospital.backend.encounter.port.adapter;
 
 import com.hospital.backend.encounter.port.OutpatientBillingPort;
+import com.hospital.backend.payment.service.OutpatientBillingService;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 
@@ -9,24 +10,22 @@ import java.util.HashSet;
 import java.util.Set;
 
 /**
- * 임시 구현. 김지원님의 OutpatientBillingService가 main에 들어오면 아래 한 줄짜리 연결로 바꾸고 이 클래스는 지운다.
- * <pre>
- * return billing.createForEncounter(encounterId, admissionDecided);
- * </pre>
- * 그전에는 외래 청구를 만들 수 없으므로, 결제 없는 외래가 남지 않도록 일반 외래 저장을 실패시킨다(전체 롤백).
+ * 진료 저장(3-1) → 외래 청구 연결. 결제 영역의 OutpatientBillingService에 그대로 넘긴다.
+ * 3-1 트랜잭션 안에서 불리므로 진료·처방·검사·결제가 함께 커밋되거나 함께 롤백된다.
  */
 @Component
-public class InterimOutpatientBillingPort implements OutpatientBillingPort {
+public class PaymentOutpatientBillingPort implements OutpatientBillingPort {
+    private final OutpatientBillingService billing;
     private final JdbcClient jdbc;
 
-    public InterimOutpatientBillingPort(JdbcClient jdbc) {
+    public PaymentOutpatientBillingPort(OutpatientBillingService billing, JdbcClient jdbc) {
+        this.billing = billing;
         this.jdbc = jdbc;
     }
 
     @Override
     public Integer createForEncounter(int encounterId, boolean admissionDecided) {
-        if (admissionDecided) return null;
-        throw new IllegalStateException("외래 청구 기능(김지원님)이 아직 연결되지 않았습니다.");
+        return billing.createForEncounter(encounterId, admissionDecided);
     }
 
     @Override
