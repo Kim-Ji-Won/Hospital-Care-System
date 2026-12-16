@@ -43,7 +43,7 @@ cd "<저장소 경로>\Hospital-Care-System"
 
 - `--default-character-set=utf8mb4`를 빼면 한글 ENUM이 `?`로 깨져 `duplicated value '?' in ENUM` 오류가 납니다.
 - 중간에 실패했다면 `DROP DATABASE hospital;` 후 처음부터 다시 실행합니다.
-- Mac은 `mysql -u root -p hospital < backend/src/main/resources/db/V1__init.sql`
+- Mac은 `mysql --default-character-set=utf8mb4 -u root -p hospital < backend/src/main/resources/db/V1__init.sql`
 
 #### 시연 데이터 넣기
 

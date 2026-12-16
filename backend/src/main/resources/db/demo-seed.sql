@@ -2,6 +2,7 @@
 -- 모든 테이블을 비우고 다시 채웁니다. 계정 비밀번호는 모두 demo1234 (BCrypt).
 -- 오전 9시 45분 전에 넣으면 '오늘 이미 끝난' 표본(완료·노쇼·검사 시행)을 어제로 둡니다.
 SET NAMES utf8mb4;
+SET time_zone = '+09:00';
 SET @done := IF(CURTIME() >= '09:45:00', 0, -1);
 SET FOREIGN_KEY_CHECKS = 0;
 TRUNCATE TABLE payment;
@@ -21,8 +22,7 @@ TRUNCATE TABLE exam_item;
 TRUNCATE TABLE drug;
 TRUNCATE TABLE disease;
 TRUNCATE TABLE department;
-
--- 진료(회진)와 입원이 서로를 가리키므로 다 넣을 때까지 외래 키 검사를 끕니다.
+SET FOREIGN_KEY_CHECKS = 1;
 
 INSERT INTO department (department_code, name, location, phone) VALUES
   ('IM', '내과', '본관 2층', '02-555-0121'),
@@ -157,18 +157,14 @@ INSERT INTO reservation (reservation_id, patient_id, schedule_id, appointment_at
   (2010, 9412, (SELECT schedule_id FROM schedule WHERE doctor_id = 12 AND start_time = '09:00:00' AND day_of_week = ELT(DAYOFWEEK(CURDATE() + INTERVAL -1 DAY), '일', '월', '화', '수', '목', '금', '토')), TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '10:30:00'), '완료', TIMESTAMP(CURDATE() + INTERVAL -3 DAY, '20:00:00'), '고열, 기침 5일'),
   (2011, 10234, (SELECT schedule_id FROM schedule WHERE doctor_id = 12 AND start_time = '09:00:00' AND day_of_week = ELT(DAYOFWEEK(CURDATE() + INTERVAL -420 DAY), '일', '월', '화', '수', '목', '금', '토')), TIMESTAMP(CURDATE() + INTERVAL -420 DAY, '10:00:00'), '완료', TIMESTAMP(CURDATE() + INTERVAL -422 DAY, '20:00:00'), '구토, 설사');
 
+-- 외래 진료(결정 진료 포함) → 입원 → 회진 순서로 넣어 모든 INSERT에서 외래 키 검사를 유지합니다.
 INSERT INTO encounter (encounter_id, patient_id, doctor_id, reservation_id, admission_id, encounter_at, encounter_type, symptom, finding) VALUES
   (5521, 10234, 12, 1102, NULL, TIMESTAMP(CURDATE() + INTERVAL -14 DAY, '09:35:00'), '외래', '속쓰림', '위 점막 자극 소견. 2주 복약 후 경과 관찰.'),
   (5528, 10388, 12, 1195, NULL, TIMESTAMP(CURDATE() + INTERVAL (0 + @done) DAY, '09:12:00'), '외래', NULL, '흉부 불편감. 검사 후 재평가.'),
   (5490, 10388, 12, 1088, NULL, TIMESTAMP(CURDATE() + INTERVAL -20 DAY, '10:05:00'), '외래', '정기 검진', '특이 소견 없음'),
   (5600, 8122, 12, 2001, NULL, TIMESTAMP(CURDATE() + INTERVAL -6 DAY, '09:40:00'), '외래', '오른쪽 아랫배 통증', '우하복부 압통, 반발통. 충수염 의심, 수술 후 입원 관찰.'),
-  (5601, 8122, 12, NULL, 731, TIMESTAMP(CURDATE() + INTERVAL -3 DAY, '08:30:00'), '입원', NULL, '수술 부위 양호'),
-  (5602, 8122, 15, NULL, 731, TIMESTAMP(CURDATE() + INTERVAL -2 DAY, '08:45:00'), '입원', '미열', '미열 37.6, 경과 관찰'),
-  (5603, 8122, 12, NULL, 731, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '08:30:00'), '입원', NULL, '배액량 감소, 식이 시작'),
   (5604, 8311, 15, 2002, NULL, TIMESTAMP(CURDATE() + INTERVAL -21 DAY, '10:10:00'), '외래', NULL, '혈당 조절 불량, 발 궤양 동반. 입원 치료.'),
-  (5605, 8311, 15, NULL, 720, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '09:00:00'), '입원', NULL, '공복 혈당 142. 인슐린 용량 유지.'),
   (5606, 8350, 12, 2003, NULL, TIMESTAMP(CURDATE() + INTERVAL -3 DAY, '14:20:00'), '외래', NULL, '탈수 동반 급성 장염. 수액 치료 위해 입원.'),
-  (5607, 8350, 12, NULL, 735, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '08:50:00'), '입원', NULL, '설사 멈춤, 경구 섭취 양호'),
   (5608, 8401, 12, 2004, NULL, TIMESTAMP(CURDATE() + INTERVAL -4 DAY, '11:10:00'), '외래', NULL, '폐렴 의심. 정맥 항생제 치료 위해 입원.'),
   (5609, 8402, 15, 2005, NULL, TIMESTAMP(CURDATE() + INTERVAL -8 DAY, '11:10:00'), '외래', NULL, '폐렴 의심. 정맥 항생제 치료 위해 입원.'),
   (5610, 8403, 12, 2006, NULL, TIMESTAMP(CURDATE() + INTERVAL -2 DAY, '11:10:00'), '외래', NULL, '폐렴 의심. 정맥 항생제 치료 위해 입원.'),
@@ -176,7 +172,26 @@ INSERT INTO encounter (encounter_id, patient_id, doctor_id, reservation_id, admi
   (5612, 8405, 12, 2008, NULL, TIMESTAMP(CURDATE() + INTERVAL -9 DAY, '11:10:00'), '외래', NULL, '폐렴 의심. 정맥 항생제 치료 위해 입원.'),
   (5613, 8406, 15, 2009, NULL, TIMESTAMP(CURDATE() + INTERVAL -12 DAY, '11:10:00'), '외래', NULL, '폐렴 의심. 정맥 항생제 치료 위해 입원.'),
   (5614, 9412, 12, 2010, NULL, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '10:40:00'), '외래', '고열, 기침 5일', '고열과 기침, 흉부 청진상 수포음. 폐렴 의심, 입원 치료 필요.'),
-  (5615, 10234, 12, 2011, NULL, TIMESTAMP(CURDATE() + INTERVAL -420 DAY, '10:10:00'), '외래', '구토, 설사', '구토·설사로 탈수. 수액 치료 위해 입원.'),
+  (5615, 10234, 12, 2011, NULL, TIMESTAMP(CURDATE() + INTERVAL -420 DAY, '10:10:00'), '외래', '구토, 설사', '구토·설사로 탈수. 수액 치료 위해 입원.');
+
+INSERT INTO admission (admission_id, decision_encounter_id, attending_id, room_no, admitted_at, expected_discharge_date, discharged_at, reason) VALUES
+  (731, 5600, 12, 502, TIMESTAMP(CURDATE() + INTERVAL -6 DAY, '10:20:00'), CURDATE(), NULL, '급성 충수염 수술 후 관찰'),
+  (720, 5604, 15, 501, TIMESTAMP(CURDATE() + INTERVAL -21 DAY, '11:00:00'), NULL, NULL, '당뇨 합병증 혈당 조절'),
+  (735, 5606, 12, 501, TIMESTAMP(CURDATE() + INTERVAL -3 DAY, '15:00:00'), CURDATE(), NULL, '급성 장염 수액 치료'),
+  (740, 5608, 12, 502, TIMESTAMP(CURDATE() + INTERVAL -4 DAY, '13:00:00'), CURDATE() + INTERVAL 2 DAY, NULL, '폐렴 정맥 항생제 치료'),
+  (741, 5609, 15, 502, TIMESTAMP(CURDATE() + INTERVAL -8 DAY, '13:00:00'), CURDATE() + INTERVAL 1 DAY, NULL, '폐렴 정맥 항생제 치료'),
+  (742, 5610, 12, 503, TIMESTAMP(CURDATE() + INTERVAL -2 DAY, '13:00:00'), CURDATE() + INTERVAL 6 DAY, NULL, '폐렴 정맥 항생제 치료'),
+  (743, 5611, 15, 503, TIMESTAMP(CURDATE() + INTERVAL -5 DAY, '13:00:00'), CURDATE() + INTERVAL 4 DAY, NULL, '폐렴 정맥 항생제 치료'),
+  (744, 5612, 12, 503, TIMESTAMP(CURDATE() + INTERVAL -9 DAY, '13:00:00'), CURDATE() + INTERVAL 1 DAY, NULL, '폐렴 정맥 항생제 치료'),
+  (745, 5613, 15, 503, TIMESTAMP(CURDATE() + INTERVAL -12 DAY, '13:00:00'), CURDATE() + INTERVAL 1 DAY, NULL, '폐렴 정맥 항생제 치료'),
+  (610, 5615, 12, 501, TIMESTAMP(CURDATE() + INTERVAL -420 DAY, '11:00:00'), CURDATE() + INTERVAL -416 DAY, TIMESTAMP(CURDATE() + INTERVAL -416 DAY, '10:00:00'), '급성 위장염 탈수 치료');
+
+INSERT INTO encounter (encounter_id, patient_id, doctor_id, reservation_id, admission_id, encounter_at, encounter_type, symptom, finding) VALUES
+  (5601, 8122, 12, NULL, 731, TIMESTAMP(CURDATE() + INTERVAL -3 DAY, '08:30:00'), '입원', NULL, '수술 부위 양호'),
+  (5602, 8122, 15, NULL, 731, TIMESTAMP(CURDATE() + INTERVAL -2 DAY, '08:45:00'), '입원', '미열', '미열 37.6, 경과 관찰'),
+  (5603, 8122, 12, NULL, 731, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '08:30:00'), '입원', NULL, '배액량 감소, 식이 시작'),
+  (5605, 8311, 15, NULL, 720, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '09:00:00'), '입원', NULL, '공복 혈당 142. 인슐린 용량 유지.'),
+  (5607, 8350, 12, NULL, 735, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '08:50:00'), '입원', NULL, '설사 멈춤, 경구 섭취 양호'),
   (5616, 10234, 12, NULL, 610, TIMESTAMP(CURDATE() + INTERVAL -418 DAY, '08:40:00'), '입원', NULL, '탈수 교정됨, 미음 시작');
 
 INSERT INTO diagnosis (encounter_id, disease_code, is_primary) VALUES
@@ -216,22 +231,8 @@ INSERT INTO exam (exam_id, encounter_id, exam_code, reader_id, requested_at, per
   (3401, 5602, 'L101', 15, TIMESTAMP(CURDATE() + INTERVAL -2 DAY, '08:45:00'), TIMESTAMP(CURDATE() + INTERVAL -2 DAY, '09:30:00'), '완료', 10.6, '이상', '백혈구 경미한 증가. 항생제 유지.'),
   (3402, 5603, 'F301', NULL, TIMESTAMP(CURDATE() + INTERVAL -1 DAY, '08:30:00'), NULL, '요청', NULL, NULL, NULL);
 
-INSERT INTO admission (admission_id, decision_encounter_id, attending_id, room_no, admitted_at, expected_discharge_date, discharged_at, reason) VALUES
-  (731, 5600, 12, 502, TIMESTAMP(CURDATE() + INTERVAL -6 DAY, '10:20:00'), CURDATE(), NULL, '급성 충수염 수술 후 관찰'),
-  (720, 5604, 15, 501, TIMESTAMP(CURDATE() + INTERVAL -21 DAY, '11:00:00'), NULL, NULL, '당뇨 합병증 혈당 조절'),
-  (735, 5606, 12, 501, TIMESTAMP(CURDATE() + INTERVAL -3 DAY, '15:00:00'), CURDATE(), NULL, '급성 장염 수액 치료'),
-  (740, 5608, 12, 502, TIMESTAMP(CURDATE() + INTERVAL -4 DAY, '13:00:00'), CURDATE() + INTERVAL 2 DAY, NULL, '폐렴 정맥 항생제 치료'),
-  (741, 5609, 15, 502, TIMESTAMP(CURDATE() + INTERVAL -8 DAY, '13:00:00'), CURDATE() + INTERVAL 1 DAY, NULL, '폐렴 정맥 항생제 치료'),
-  (742, 5610, 12, 503, TIMESTAMP(CURDATE() + INTERVAL -2 DAY, '13:00:00'), CURDATE() + INTERVAL 6 DAY, NULL, '폐렴 정맥 항생제 치료'),
-  (743, 5611, 15, 503, TIMESTAMP(CURDATE() + INTERVAL -5 DAY, '13:00:00'), CURDATE() + INTERVAL 4 DAY, NULL, '폐렴 정맥 항생제 치료'),
-  (744, 5612, 12, 503, TIMESTAMP(CURDATE() + INTERVAL -9 DAY, '13:00:00'), CURDATE() + INTERVAL 1 DAY, NULL, '폐렴 정맥 항생제 치료'),
-  (745, 5613, 15, 503, TIMESTAMP(CURDATE() + INTERVAL -12 DAY, '13:00:00'), CURDATE() + INTERVAL 1 DAY, NULL, '폐렴 정맥 항생제 치료'),
-  (610, 5615, 12, 501, TIMESTAMP(CURDATE() + INTERVAL -420 DAY, '11:00:00'), CURDATE() + INTERVAL -416 DAY, TIMESTAMP(CURDATE() + INTERVAL -416 DAY, '10:00:00'), '급성 위장염 탈수 치료');
-
 INSERT INTO payment (payment_id, encounter_id, amount, created_at, method, status, paid_at) VALUES
   (9077, 5521, 98500, TIMESTAMP(CURDATE() + INTERVAL -14 DAY, '10:42:00'), NULL, '미결제', NULL),
   (9101, 5528, 35000, TIMESTAMP(CURDATE() + INTERVAL (0 + @done) DAY, '09:20:00'), NULL, '미결제', NULL),
   (9050, 5490, 20000, TIMESTAMP(CURDATE() + INTERVAL -20 DAY, '10:30:00'), '카드', '완료', TIMESTAMP(CURDATE() + INTERVAL -20 DAY, '10:51:00')),
   (8800, 5615, 255000, TIMESTAMP(CURDATE() + INTERVAL -416 DAY, '10:00:00'), '카드', '완료', TIMESTAMP(CURDATE() + INTERVAL -416 DAY, '10:30:00'));
-
-SET FOREIGN_KEY_CHECKS = 1;
