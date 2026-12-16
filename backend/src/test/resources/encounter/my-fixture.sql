@@ -20,4 +20,4 @@ INSERT INTO exam (exam_id, encounter_id, exam_code, reader_id, requested_at, per
   (3302, 10, 'R201', NULL, '2026-10-28 09:36:00', NULL, '요청', NULL, NULL, NULL),
   (3303, 12, 'L101', NULL, '2026-11-11 08:40:00', '2026-11-11 09:00:00', '시행', NULL, NULL, NULL);
 INSERT INTO admission VALUES (731, 11, 502, '2026-11-10 10:00:00', NULL);
-INSERT INTO payment VALUES (1, 10, '미결제'), (2, 13, '취소'), (3, 13, '미결제'), (4, 20, '미결제');
+INSERT INTO payment (payment_id, encounter_id, status) VALUES (1, 10, '미결제'), (2, 13, '취소'), (3, 13, '미결제'), (4, 20, '미결제');
