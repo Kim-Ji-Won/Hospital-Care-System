@@ -43,7 +43,37 @@ cd "<저장소 경로>\Hospital-Care-System"
 
 - `--default-character-set=utf8mb4`를 빼면 한글 ENUM이 `?`로 깨져 `duplicated value '?' in ENUM` 오류가 납니다.
 - 중간에 실패했다면 `DROP DATABASE hospital;` 후 처음부터 다시 실행합니다.
-- Mac은 `mysql -u root -p hospital < backend/src/main/resources/db/V1__init.sql`
+- Mac은 `mysql --default-character-set=utf8mb4 -u root -p hospital < backend/src/main/resources/db/V1__init.sql`
+
+#### 시연 데이터 넣기
+
+테이블을 만든 뒤 [`db/demo-seed.sql`](src/main/resources/db/demo-seed.sql)을 넣습니다.
+
+```powershell
+& "C:\Program Files\MySQL\MySQL Server 8.4\bin\mysql.exe" --default-character-set=utf8mb4 -u root -p hospital -e "source backend/src/main/resources/db/demo-seed.sql"
+```
+
+- Mac은 `mysql --default-character-set=utf8mb4 -u root -p hospital < backend/src/main/resources/db/demo-seed.sql`
+- **모든 테이블을 비우고 다시 채웁니다.** 시연 중에 바뀐 데이터를 처음 상태로 돌릴 때도 이 파일을 다시 넣습니다.
+- **날짜는 넣는 날 기준입니다**(`CURDATE()`). 영상을 찍거나 시연하는 날 다시 넣어야 '오늘 진료'와 '오늘 퇴원 예정'이 맞게 보입니다.
+- 오전 9시 45분 전에 넣으면 '오늘 이미 끝난' 표본(진료 완료·노쇼·검사 시행)을 어제로 둡니다. 오늘 예약에 '예약'·'완료'·'노쇼'가 섞여 보이게 하려면 9시 45분 뒤에 넣습니다.
+- 진료일정은 요일과 상관없이 시연할 수 있도록 매일 있습니다.
+
+계정 비밀번호는 모두 `demo1234`입니다.
+
+| 로그인 탭 | 아이디 | 이름 | 역할 |
+| --- | --- | --- | --- |
+| 환자 | `seoyeon01` | 김서연 (#10234) | 환자. 오늘 10:00 예약, 지난 진료·검사·결제 |
+| 환자 | `haneul68` | 정하늘 (#10388) | 환자 |
+| 환자 | `seohyun` | 김서현 (#09412) | 환자. 어제 입원 결정, 병실 배정 대기 |
+| 환자 | `jungmin81` | 이정민 (#08122) | 환자. 입원 중, 오늘 퇴원 예정 |
+| 의료진 | `jhpark` | 박지훈 | 의사 · 내과 |
+| 의료진 | `dylee` | 이도윤 | 의사 · 내과 |
+| 의료진 | `mjkang` | 강민재 | 의사 · 정형외과 |
+| 의료진 | `ynchoi` | 최유나 | 간호사 · 내과 |
+| 의료진 | `smlee` | 이수민 | 원무 |
+
+데이터 구성은 프론트 목 서버(`frontend/src/mocks/db.ts`)와 같습니다. 병실은 504호가 비어 있고 503호가 만실입니다. 검사 결과에는 정상·이상·영상이 있고, 외래 진료에는 모두 결제가 있습니다(입원 결정 진료 제외).
 
 ### 3. IntelliJ 설정
 
