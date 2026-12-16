@@ -8,7 +8,10 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.Collection;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 
 @Service
 public class OutpatientBillingService {
@@ -46,5 +49,15 @@ public class OutpatientBillingService {
         jdbc.sql("INSERT INTO payment (encounter_id, amount) VALUES (?, ?)")
                 .params(encounterId, amount).update(key, "payment_id");
         return Objects.requireNonNull(key.getKey()).intValue();
+    }
+
+    /** 주어진 진료 중 '취소'가 아닌 결제가 있는 진료번호 집합. */
+    @Transactional(readOnly = true)
+    public Set<Integer> encountersWithActivePayment(Collection<Integer> encounterIds) {
+        if (encounterIds.isEmpty()) {
+            return Set.of();
+        }
+        return new HashSet<>(jdbc.sql("SELECT encounter_id FROM payment WHERE encounter_id IN (:ids) AND status <> '취소'")
+                .param("ids", encounterIds).query(Integer.class).list());
     }
 }

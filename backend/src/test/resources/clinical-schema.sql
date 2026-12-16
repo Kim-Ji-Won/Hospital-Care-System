@@ -47,4 +47,7 @@ CREATE TABLE exam (
     CONSTRAINT ck_exam_completed CHECK (status <> '완료'
         OR (result_flag IS NOT NULL AND reading_note IS NOT NULL AND reader_id IS NOT NULL))
 );
-CREATE TABLE payment (payment_id INT AUTO_INCREMENT PRIMARY KEY, encounter_id INT NOT NULL, status VARCHAR(10) NOT NULL);
+CREATE TABLE payment (
+    payment_id INT AUTO_INCREMENT PRIMARY KEY, encounter_id INT NOT NULL REFERENCES encounter(encounter_id),
+    amount INT NOT NULL DEFAULT 0, status VARCHAR(10) DEFAULT '미결제' NOT NULL
+);
